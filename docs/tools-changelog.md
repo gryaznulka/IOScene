@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- Keep empty GLB scenes empty when the file omits the node array. Mesh-only files without scenes still import each mesh once.
 - Respect textured GLB masks that always pass at cutoff zero or always fail because the alpha factor is below the cutoff.
 - Preserve concave OBJ outlines when computing the face area would overflow or underflow at the stored scale.
 - Ignore an explicitly repeated closing corner on OBJ polygons so concave faces retain their cutouts.
