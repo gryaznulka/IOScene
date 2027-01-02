@@ -387,9 +387,10 @@ public static class GlbSceneReader
             }
         }
 
-        if (root.TryGetProperty("scenes", out var scenesEl) && root.TryGetProperty("nodes", out var nodesEl))
+        if (root.TryGetProperty("scenes", out var scenesEl))
         {
-            var nodes = nodesEl.EnumerateArray().ToArray();
+            // A scene without roots is empty even if the file contains unreferenced meshes.
+            var nodes = root.TryGetProperty("nodes", out var nodesEl) ? nodesEl.EnumerateArray().ToArray() : [];
             var scenes = scenesEl.EnumerateArray().ToArray();
             int sceneIndex = root.TryGetProperty("scene", out var sceneProp) ? ReadGltfInt(sceneProp, "scene") : 0;
             if (sceneIndex >= 0 && sceneIndex < scenes.Length &&
