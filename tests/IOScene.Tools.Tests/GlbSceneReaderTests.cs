@@ -60,13 +60,49 @@ public class GlbSceneReaderTests
         Assert.Equal(new Vector3d(4, -6, 5), scene.Instances[1].Transform!.Value.Translation);
     }
 
-    private static MemoryStream MakeJsonOnlyGlb(bool indexed)
+    [Theory]
+    [InlineData("\"scene\":0,\"scenes\":[{}],")]
+    [InlineData("\"scenes\":[{}],")]
+    [InlineData("\"scenes\":[{}],\"nodes\":[{\"mesh\":0}],")]
+    public void Load_EmptySceneDoesNotPlaceUnusedMesh(string graph)
     {
+        using var input = MakeJsonOnlyGlb(false, graph);
+        var scene = GlbSceneReader.Load(input);
+
+        Assert.Empty(scene.Validate());
+        Assert.Empty(scene.Instances);
+        Assert.Empty(scene.Geometries);
+        Assert.Empty(scene.Elements);
+    }
+
+    [Fact]
+    public void Load_MissingNodeArrayDoesNotHideInvalidSceneReference()
+    {
+        using var input = MakeJsonOnlyGlb(false, "\"scenes\":[{\"nodes\":[0]}],");
+        Assert.Throws<InvalidDataException>(() => GlbSceneReader.Load(input));
+    }
+
+    [Fact]
+    public void Load_StillPlacesMeshWhenScenesAreAbsent()
+    {
+        using var input = MakeJsonOnlyGlb(false, "");
+        var scene = GlbSceneReader.Load(input);
+
+        Assert.Empty(scene.Validate());
+        Assert.Single(scene.Instances);
+        Assert.Single(scene.Geometries);
+    }
+
+    private static MemoryStream MakeJsonOnlyGlb(bool indexed, string? graph = null)
+    {
+        graph ??= """
+            "scene":0,"scenes":[{"nodes":[0,1]}],
+            "nodes":[{"mesh":0,"translation":[1,2,3]},{"mesh":0,"translation":[4,5,6]}],
+            """;
         var indicesProperty = indexed ? ",\"indices\":1" : "";
         var indicesAccessor = indexed ? """,{"type":"SCALAR","componentType":5121,"count":1}""" : "";
         string json = $$$"""
-            {"asset":{"version":"2.0"},"scene":0,"scenes":[{"nodes":[0,1]}],
-             "nodes":[{"mesh":0,"translation":[1,2,3]},{"mesh":0,"translation":[4,5,6]}],
+            {"asset":{"version":"2.0"},{{{graph}}}
              "meshes":[{"primitives":[{"attributes":{"POSITION":0},"mode":0{{{indicesProperty}}}}]}],
              "accessors":[{"type":"VEC3","componentType":5126,"count":1,"min":[0,0,0],"max":[0,0,0]}{{{indicesAccessor}}}]}
             """;
